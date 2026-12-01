@@ -1,0 +1,367 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWalletId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'profilePhoto', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'profilePhoto', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.fullName is string
+        && data.fullName.size() >= 1
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 160
+        && data.profilePhoto is string
+        && data.profilePhoto.size() <= 450000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessCard(data, cardId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cardName', 'creationType', 'slug', 'status',
+          'ownerName', 'companyName', 'designation', 'hasBackSide', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cardName', 'creationType', 'slug', 'status',
+          'ownerName', 'companyName', 'designation', 'hasBackSide', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == cardId
+        && isValidId(data.id)
+        && data.slug is string
+        && data.slug == cardId
+        && isValidId(data.slug)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.cardName is string
+        && data.cardName.size() >= 1
+        && data.cardName.size() <= 120
+        && data.creationType in ['existing_upload', 'custom_design']
+        && data.status in ['draft', 'published', 'unpublished']
+        && data.ownerName is string
+        && data.ownerName.size() <= 120
+        && data.companyName is string
+        && data.companyName.size() <= 120
+        && data.designation is string
+        && data.designation.size() <= 120
+        && data.hasBackSide is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCardSide(data, cardId, side) {
+      return side in ['front', 'back', 'front_original', 'back_original']
+        && data.keys().hasAll([
+          'cardId', 'userId', 'side', 'imageUrl', 'mimeType', 'width', 'height', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cardId', 'userId', 'side', 'imageUrl', 'mimeType', 'width', 'height', 'createdAt', 'updatedAt'
+        ])
+        && data.cardId is string
+        && data.cardId == cardId
+        && isValidId(data.cardId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.side is string
+        && data.side == side
+        && data.imageUrl is string
+        && data.imageUrl.size() >= 1
+        && data.imageUrl.size() <= 900000
+        && data.mimeType is string
+        && data.mimeType.size() >= 1
+        && data.mimeType.size() <= 64
+        && data.width is number
+        && data.width >= 0
+        && data.width <= 20000
+        && data.height is number
+        && data.height >= 0
+        && data.height <= 20000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCardDesign(data, cardId) {
+      return data.keys().hasAll([
+          'cardId', 'userId', 'templateId', 'designData', 'frontDesignData', 'backDesignData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cardId', 'userId', 'templateId', 'designData', 'frontDesignData', 'backDesignData', 'createdAt', 'updatedAt'
+        ])
+        && data.cardId is string
+        && data.cardId == cardId
+        && isValidId(data.cardId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.templateId is string
+        && data.templateId.size() >= 1
+        && data.templateId.size() <= 64
+        && data.designData is map
+        && data.frontDesignData is map
+        && data.backDesignData is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCardQrCode(data, cardId) {
+      return data.keys().hasAll(['cardId', 'userId', 'publicUrl', 'qrImageUrl', 'createdAt'])
+        && data.keys().hasOnly(['cardId', 'userId', 'publicUrl', 'qrImageUrl', 'createdAt'])
+        && data.cardId is string
+        && data.cardId == cardId
+        && isValidId(data.cardId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.publicUrl is string
+        && data.publicUrl.size() >= 1
+        && data.publicUrl.size() <= 300
+        && data.qrImageUrl is string
+        && data.qrImageUrl.size() >= 1
+        && data.qrImageUrl.size() <= 150000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWalletContact(data, contactId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'savedCardId', 'savedCardName', 'savedOwnerName',
+          'savedCompanyName', 'savedDesignation', 'savedCreationType', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'savedCardId', 'savedCardName', 'savedOwnerName',
+          'savedCompanyName', 'savedDesignation', 'savedCreationType', 'createdAt'
+        ])
+        && data.id is string
+        && data.id == contactId
+        && isValidWalletId(data.id)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.savedCardId is string
+        && isValidId(data.savedCardId)
+        && data.id == (request.auth.uid + '_' + data.savedCardId)
+        && data.savedCardName is string
+        && data.savedCardName.size() <= 120
+        && data.savedOwnerName is string
+        && data.savedOwnerName.size() <= 120
+        && data.savedCompanyName is string
+        && data.savedCompanyName.size() <= 120
+        && data.savedDesignation is string
+        && data.savedDesignation.size() <= 120
+        && data.savedCreationType in ['existing_upload', 'custom_design']
+        && data.createdAt is timestamp;
+    }
+
+    function parentCardExists(cardId) {
+      return exists(/databases/$(database)/documents/business_cards/$(cardId));
+    }
+
+    function parentCardData(cardId) {
+      return get(/databases/$(database)/documents/business_cards/$(cardId)).data;
+    }
+
+    // --- 1. Profiles (PII Isolated, strictly owner-only) ---
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'profilePhoto', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- 2. Business Cards ---
+    match /business_cards/{cardId} {
+      allow get: if isValidId(cardId)
+        && (existing().status == 'published' || isOwner(existing().userId));
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(cardId)
+        && isVerifiedUser()
+        && isValidBusinessCard(incoming(), cardId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cardId)
+        && isVerifiedUser()
+        && isOwner(existing().userId)
+        && isValidBusinessCard(incoming(), cardId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().slug == existing().slug
+        && incoming().creationType == existing().creationType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'cardName', 'status', 'ownerName', 'companyName', 'designation', 'hasBackSide', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+      allow delete: if isValidId(cardId) && isOwner(existing().userId);
+
+      // --- 3. Card Side Images (Master Gate via Parent Card) ---
+      match /sides/{side} {
+        allow get: if isValidId(cardId)
+          && parentCardExists(cardId)
+          && (parentCardData(cardId).status == 'published' || isOwner(parentCardData(cardId).userId));
+        allow list: if isValidId(cardId) && isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isValidId(cardId)
+          && isVerifiedUser()
+          && isValidCardSide(incoming(), cardId, side)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentCardExists(cardId)
+          && parentCardData(cardId).userId == request.auth.uid;
+        allow update: if isValidId(cardId)
+          && isVerifiedUser()
+          && isOwner(existing().userId)
+          && isValidCardSide(incoming(), cardId, side)
+          && incoming().cardId == existing().cardId
+          && incoming().userId == existing().userId
+          && incoming().side == existing().side
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageUrl', 'mimeType', 'width', 'height', 'updatedAt'
+          ])
+          && parentCardExists(cardId)
+          && parentCardData(cardId).userId == request.auth.uid;
+        allow delete: if isValidId(cardId)
+          && isOwner(existing().userId)
+          && parentCardExists(cardId)
+          && parentCardData(cardId).userId == request.auth.uid;
+      }
+    }
+
+    // --- 4. Card Designs (Master Gate via Parent Card) ---
+    match /card_designs/{cardId} {
+      allow get: if isValidId(cardId)
+        && parentCardExists(cardId)
+        && (parentCardData(cardId).status == 'published' || isOwner(parentCardData(cardId).userId));
+      allow list: if false;
+      allow create: if isValidId(cardId)
+        && isVerifiedUser()
+        && isValidCardDesign(incoming(), cardId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+      allow update: if isValidId(cardId)
+        && isVerifiedUser()
+        && isOwner(existing().userId)
+        && isValidCardDesign(incoming(), cardId)
+        && incoming().cardId == existing().cardId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'templateId', 'designData', 'frontDesignData', 'backDesignData', 'updatedAt'
+        ])
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+      allow delete: if isValidId(cardId)
+        && isOwner(existing().userId)
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+    }
+
+    // --- 5. Card QR Codes (Master Gate via Parent Card) ---
+    match /card_qr_codes/{cardId} {
+      allow get: if isValidId(cardId)
+        && parentCardExists(cardId)
+        && (parentCardData(cardId).status == 'published' || isOwner(parentCardData(cardId).userId));
+      allow list: if false;
+      allow create: if isValidId(cardId)
+        && isVerifiedUser()
+        && isValidCardQrCode(incoming(), cardId)
+        && incoming().createdAt == request.time
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+      allow update: if isValidId(cardId)
+        && isVerifiedUser()
+        && isOwner(existing().userId)
+        && isValidCardQrCode(incoming(), cardId)
+        && incoming().cardId == existing().cardId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['publicUrl', 'qrImageUrl'])
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+      allow delete: if isValidId(cardId)
+        && isOwner(existing().userId)
+        && parentCardExists(cardId)
+        && parentCardData(cardId).userId == request.auth.uid;
+    }
+
+    // --- 6. Card Templates (Read-only curated active presets) ---
+    match /card_templates/{templateId} {
+      allow get: if isValidId(templateId) && existing().isActive == true;
+      allow list: if existing().isActive == true;
+      allow write: if false;
+    }
+
+    // --- 7. Wallet Contacts (Strictly Private, Deduplicated by {uid}_{savedCardId}) ---
+    match /wallet_contacts/{contactId} {
+      allow get: if isValidWalletId(contactId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidWalletId(contactId)
+        && isVerifiedUser()
+        && isValidWalletContact(incoming(), contactId)
+        && incoming().createdAt == request.time
+        && parentCardExists(incoming().savedCardId)
+        && parentCardData(incoming().savedCardId).status == 'published';
+      allow update: if false;
+      allow delete: if isValidWalletId(contactId) && isOwner(existing().userId);
+    }
+  }
+}

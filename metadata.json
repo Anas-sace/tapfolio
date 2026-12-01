@@ -1,0 +1,6 @@
+{
+  "name": "Tapfolio",
+  "description": "Your Identity. One Tap Away. Create interactive 3D digital business cards, generate QR codes, scan cards, and manage your digital wallet.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

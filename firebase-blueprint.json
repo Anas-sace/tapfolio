@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Authenticated Tapfolio user profile",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "profilePhoto": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "profilePhoto", "createdAt", "updatedAt"]
+    },
+    "BusinessCard": {
+      "title": "BusinessCard",
+      "description": "Digital business card metadata and publication status",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "creationType": {
+          "type": "string",
+          "enum": ["existing_upload", "custom_design"]
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "unpublished"]
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "hasBackSide": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "cardName",
+        "creationType",
+        "slug",
+        "status",
+        "ownerName",
+        "companyName",
+        "designation",
+        "hasBackSide",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CardImageSide": {
+      "title": "CardImageSide",
+      "description": "Uploaded physical card artwork per side",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "side": {
+          "type": "string",
+          "enum": ["front", "back", "front_original", "back_original"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900000
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["cardId", "userId", "side", "imageUrl", "mimeType", "width", "height", "createdAt", "updatedAt"]
+    },
+    "CardDesign": {
+      "title": "CardDesign",
+      "description": "Custom card design layout and contact details",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "designData": {
+          "type": "object"
+        },
+        "frontDesignData": {
+          "type": "object"
+        },
+        "backDesignData": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["cardId", "userId", "templateId", "designData", "frontDesignData", "backDesignData", "createdAt", "updatedAt"]
+    },
+    "CardQrCode": {
+      "title": "CardQrCode",
+      "description": "Generated QR code metadata and permanent public URL",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publicUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "qrImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["cardId", "userId", "publicUrl", "qrImageUrl", "createdAt"]
+    },
+    "CardTemplate": {
+      "title": "CardTemplate",
+      "description": "Card design preset template",
+      "type": "object",
+      "properties": {
+        "templateName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "templateCategory": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": ["templateName", "templateCategory", "isActive"]
+    },
+    "WalletContact": {
+      "title": "WalletContact",
+      "description": "Saved digital business card inside a user's private wallet",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedCardId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedCardName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "savedOwnerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "savedCompanyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "savedDesignation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "savedCreationType": {
+          "type": "string",
+          "enum": ["existing_upload", "custom_design"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "savedCardId",
+        "savedCardName",
+        "savedOwnerName",
+        "savedCompanyName",
+        "savedDesignation",
+        "savedCreationType",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Private user profile documents owned strictly by userId"
+    },
+    "/business_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/BusinessCard" },
+      "description": "Business cards created by users; readable publicly only when status == 'published'"
+    },
+    "/business_cards/{cardId}/sides/{side}": {
+      "schema": { "$ref": "#/entities/CardImageSide" },
+      "description": "Front and back artwork images for physical card uploads"
+    },
+    "/card_designs/{cardId}": {
+      "schema": { "$ref": "#/entities/CardDesign" },
+      "description": "Custom design configuration and contact links per business card"
+    },
+    "/card_qr_codes/{cardId}": {
+      "schema": { "$ref": "#/entities/CardQrCode" },
+      "description": "Generated QR code and permanent URL per business card"
+    },
+    "/card_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CardTemplate" },
+      "description": "Active card design templates"
+    },
+    "/wallet_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/WalletContact" },
+      "description": "Private saved business cards in a user's wallet; keyed as {userId}_{savedCardId}"
+    }
+  }
+}

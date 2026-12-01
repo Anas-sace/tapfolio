@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --tap-violet: #6558D9;
+    --tap-blue: #3285E8;
+    --tap-orange: #FF9852;
+    --tap-mint: #35B99B;
+    --tap-bg: #F8F9FC;
+    --tap-text: #202234;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--tap-bg);
+    color: var(--tap-text);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* 3D Card Utilities */
+.tapfolio-perspective {
+  perspective: 1400px;
+}
+
+.tapfolio-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.tapfolio-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tapfolio-rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tapfolio-transition-3d {
+    transition-duration: 0.01ms !important;
+  }
+}
